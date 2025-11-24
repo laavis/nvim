@@ -124,10 +124,4 @@ return {
       }
     end,
   },
-  { -- Fancy Autocomplete
-    'supermaven-inc/supermaven-nvim',
-    config = function()
-      require('supermaven-nvim').setup {}
-    end,
-  },
 }

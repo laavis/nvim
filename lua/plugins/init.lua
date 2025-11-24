@@ -37,6 +37,7 @@ require('lazy').setup({
   { import = 'plugins.theme' },
   { import = 'plugins.hardtime' },
   { import = 'plugins.editor' },
+  { import = 'plugins.ai' },
 
   -- NOTE: Plugins can be added with a link (or for a github repo: 'owner/repo' link).
   'tpope/vim-sleuth', -- Detect tabstop and shiftwidth automatically

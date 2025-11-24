@@ -16,14 +16,15 @@ return {
         'markdown_inline',
         'query',
         'vim',
-        'vimdoc', -- Existing ones
+        'vimdoc',
         'typescript',
         'tsx',
         'javascript',
         'css',
         'scss',
         'styled',
-        'json', -- Added parsers
+        'json',
+        'starlark',
       },
       -- Autoinstall languages that are not installed
       auto_install = true,
