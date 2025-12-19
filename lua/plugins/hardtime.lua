@@ -4,6 +4,9 @@ return {
     dependencies = { 'MunifTanjim/nui.nvim' },
     opts = {},
   },
+  {
+    'ThePrimeagen/vim-be-good',
+  },
   { -- Typescript tools
     'pmizio/typescript-tools.nvim',
     dependencies = { 'nvim-lua/plenary.nvim', 'neovim/nvim-lspconfig' },

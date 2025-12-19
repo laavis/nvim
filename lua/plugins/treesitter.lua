@@ -24,6 +24,7 @@ return {
         'scss',
         'styled',
         'json', -- Added parsers
+        'glsl',
       },
       -- Autoinstall languages that are not installed
       auto_install = true,

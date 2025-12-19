@@ -288,7 +288,9 @@ return {
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
       require('mason-lspconfig').setup {
-        ensure_installed = {},
+        ensure_installed = {
+          'glsl_analyzer',
+        },
         automatic_installation = false,
         handlers = {
           function(server_name)
@@ -306,7 +308,12 @@ return {
             -- This ensures capabilities are merged properly
             server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
 
-            require('lspconfig')[server_name].setup(server)
+            if next(server) ~= nil then
+              vim.lsp.config(server_name, server)
+            end
+
+            -- Enable the server
+            vim.lsp.enable(server_name)
           end,
         },
       }

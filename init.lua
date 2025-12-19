@@ -4,6 +4,27 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
+vim.filetype.add {
+  extension = {
+    vert = 'glsl',
+    frag = 'glsl',
+    geom = 'glsl',
+    comp = 'glsl',
+    tesc = 'glsl',
+    tese = 'glsl',
+    glsl = 'glsl',
+    vs = 'glsl',
+    fs = 'glsl',
+    gs = 'glsl',
+    vsh = 'glsl',
+    fsh = 'glsl',
+    gsh = 'glsl',
+    vshader = 'glsl',
+    fshader = 'glsl',
+    gshader = 'glsl',
+  },
+}
+
 require 'core.options'
 require 'core.keymaps'
 require 'core.autocommands'

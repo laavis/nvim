@@ -33,7 +33,7 @@ require('lazy').setup({
   { import = 'plugins.autocomplete' },
   { import = 'plugins.mini' },
   { import = 'plugins.oil' },
-  { import = 'plugins.spectre' },
+  -- { import = 'plugins.spectre' },
   { import = 'plugins.theme' },
   { import = 'plugins.hardtime' },
   { import = 'plugins.editor' },
@@ -70,4 +70,5 @@ require('lazy').setup({
     },
   },
 })
-require('lspconfig').glsl_analyzer.setup {}
+
+vim.lsp.enable 'glsl_analyzer'
