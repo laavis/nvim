@@ -229,6 +229,7 @@ return {
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         'stylua', -- Used to format Lua code
+        'typescript-language-server', -- ts_ls, for projects older than TypeScript 7
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
@@ -257,41 +258,67 @@ return {
 
       vim.lsp.enable 'oxlint'
 
-      -- TypeScript 7 (native Go port) language server.
-      -- Stable TS7 ships the server as `tsc --lsp`; the 7.0 previews called the binary `tsgo`.
-      -- Prefer the project's own binary so the server matches the project's TypeScript.
+      -- TypeScript: one server per project.
+      --  * TypeScript 7+ in the project (or a global `tsgo`) -> tsgo, the native Go server.
+      --    Stable TS7 ships it as `tsc --lsp`; the 7.0 previews called the binary `tsgo`.
+      --  * Anything older -> ts_ls (typescript-language-server on the project's tsserver).
+      local ts7_cache = {}
       local function ts7_cmd(root_dir)
-        local bin = root_dir and vim.fs.joinpath(root_dir, 'node_modules/.bin') or nil
-        if bin and vim.fn.executable(bin .. '/tsgo') == 1 then
-          return bin .. '/tsgo'
-        end
-        if bin and vim.fn.executable(bin .. '/tsc') == 1 then
-          local version = vim.trim(vim.fn.system { bin .. '/tsc', '-v' })
-          if version:match '^Version (%d+)' and tonumber(version:match '^Version (%d+)') >= 7 then
-            return bin .. '/tsc'
+        local key = root_dir or ''
+        if ts7_cache[key] == nil then
+          local found = false
+          local bin = root_dir and vim.fs.joinpath(root_dir, 'node_modules/.bin') or nil
+          if bin and vim.fn.executable(bin .. '/tsgo') == 1 then
+            found = bin .. '/tsgo'
+          elseif bin and vim.fn.executable(bin .. '/tsc') == 1 then
+            local major = tonumber(vim.fn.system({ bin .. '/tsc', '-v' }):match 'Version (%d+)')
+            if major and major >= 7 then
+              found = bin .. '/tsc'
+            end
           end
+          if not found and vim.fn.executable 'tsgo' == 1 then
+            found = 'tsgo'
+          end
+          ts7_cache[key] = found
         end
-        if vim.fn.executable 'tsgo' == 1 then
-          return 'tsgo'
+        return ts7_cache[key] or nil
+      end
+
+      -- Wrap a server's default root_dir so it only attaches when `want(root)` holds.
+      local function gate_root(server, want)
+        local default_root = vim.lsp.config[server].root_dir
+        return function(bufnr, on_dir)
+          default_root(bufnr, function(root)
+            if want(root) then
+              on_dir(root)
+            end
+          end)
         end
-        return nil
       end
 
       vim.lsp.config('tsgo', {
+        root_dir = gate_root('tsgo', function(root)
+          return ts7_cmd(root) ~= nil
+        end),
         cmd = function(dispatchers, config)
-          local cmd = ts7_cmd((config or {}).root_dir)
-          if not cmd then
-            vim.notify('tsgo: no TypeScript 7 found (project node_modules or global tsgo)', vim.log.levels.WARN)
-            cmd = 'tsgo'
-          end
-          return vim.lsp.rpc.start({ cmd, '--lsp', '--stdio' }, dispatchers)
+          return vim.lsp.rpc.start({ ts7_cmd(config.root_dir), '--lsp', '--stdio' }, dispatchers)
         end,
         settings = {
           typescript = { preferences = { importModuleSpecifier = 'non-relative' } },
           javascript = { preferences = { importModuleSpecifier = 'non-relative' } },
         },
       })
-      vim.lsp.enable 'tsgo'
+
+      vim.lsp.config('ts_ls', {
+        root_dir = gate_root('ts_ls', function(root)
+          return ts7_cmd(root) == nil
+        end),
+        init_options = {
+          preferences = { importModuleSpecifierPreference = 'non-relative' },
+        },
+      })
+
+      vim.lsp.enable { 'tsgo', 'ts_ls' }
     end,
   },
 }
