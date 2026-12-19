@@ -33,7 +33,7 @@ require('lazy').setup({
   { import = 'plugins.autocomplete' },
   { import = 'plugins.mini' },
   { import = 'plugins.oil' },
-  { import = 'plugins.spectre' },
+  -- { import = 'plugins.spectre' },
   { import = 'plugins.theme' },
   { import = 'plugins.hardtime' },
   { import = 'plugins.editor' },

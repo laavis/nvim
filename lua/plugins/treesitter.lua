@@ -27,6 +27,7 @@ return {
         'starlark',
         'rust',
         'toml',
+        'glsl',
       },
       -- Autoinstall languages that are not installed
       auto_install = true,

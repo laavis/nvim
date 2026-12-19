@@ -238,7 +238,7 @@ return {
 
       -- mason-lspconfig v2 just calls vim.lsp.enable() for installed servers.
       require('mason-lspconfig').setup {
-        ensure_installed = {},
+        ensure_installed = { 'glsl_analyzer' },
         automatic_enable = { exclude = { 'ts_ls' } },
       }
 

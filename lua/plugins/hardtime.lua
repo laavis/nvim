@@ -6,4 +6,7 @@ return {
       disabled_filetypes = { 'qf', 'netrw', 'NvimTree', 'lazy', 'mason', 'markdown', 'json', 'text' },
     },
   },
+  { -- Vim movement practice game
+    'ThePrimeagen/vim-be-good',
+  },
 }
