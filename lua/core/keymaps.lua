@@ -55,7 +55,12 @@ end, { desc = 'Yank *all* diagnostics at cursor line' })
 
 -- Copy hover documentation at cursor line
 vim.keymap.set('n', '<leader>yh', function()
-  local params = vim.lsp.util.make_position_params()
+  local client = vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/hover' })[1]
+  if not client then
+    vim.notify('No LSP client with hover support', vim.log.levels.WARN)
+    return
+  end
+  local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
   vim.lsp.buf_request(0, 'textDocument/hover', params, function(err, result, ctx, _)
     if err then
       vim.notify('Error fetching hover: ' .. err.message, vim.log.levels.ERROR)

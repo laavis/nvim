@@ -11,10 +11,9 @@ return {
         statementStyle = { bold = false },
         transparent = false, -- use a background color
         terminalColors = true, -- define terminal colors
-        theme = 'wave', -- choose theme variant
+        theme = 'dragon', -- choose theme variant
       }
       vim.cmd.colorscheme 'kanagawa-dragon'
-      -- vim.cmd.colorscheme 'kanagawa-lotus'
     end,
   },
 }

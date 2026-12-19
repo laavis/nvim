@@ -37,13 +37,14 @@ return {
         -- python = { "isort", "black" },
         --
         -- You can use 'stop_after_first' to run the first available formatter from the list
+        rust = { 'rustfmt' },
         javascript = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
         typescript = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
         typescriptreact = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
-        jsonc = { 'prettierd', 'prettier', stop_after_first = true },
-        css = { 'prettierd', 'prettier', stop_after_first = true },
+        jsonc = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
+        css = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
         scss = { 'prettierd', 'prettier', stop_after_first = true },
-        html = { 'prettierd', 'prettier', stop_after_first = true },
+        html = { 'oxfmt', 'prettierd', 'prettier', stop_after_first = true },
         graphql = { 'prettierd', 'prettier', stop_after_first = true },
       },
       formatters = {

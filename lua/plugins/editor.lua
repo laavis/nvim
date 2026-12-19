@@ -21,7 +21,6 @@ return {
         persist_mode = true,
         open_mapping = [[<C-\>]], -- Default keybinding to toggle
         direction = 'horizontal',
-        position = 'right',
         close_on_exit = true, -- Close terminals when the process exits
       }
 
@@ -33,16 +32,6 @@ return {
       })
 
       vim.keymap.set('n', '<leader>tv', ':ToggleTerm direction=vertical<CR>', { desc = 'Vertical Split Terminal' })
-    end,
-  },
-
-  -- Auto rename tags
-  {
-    'AndrewRadev/tagalong.vim',
-    event = 'InsertEnter',
-    config = function()
-      vim.g.tagalong_verbose = 1
-      vim.g.tagalong_additional_filetypes = { 'tsx' }
     end,
   },
 }

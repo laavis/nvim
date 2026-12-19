@@ -74,9 +74,17 @@ return {
           end
 
           local client = vim.lsp.get_client_by_id(event.data.client_id)
-          -- Add ESLint-specific mapping for fixing errors on demand.
+          if not client then
+            return
+          end
+
           if client.name == 'eslint' then
-            map('<leader>ef', '<cmd>EslintFixAll<CR>', 'ESLint Fix All')
+            map('<leader>ef', function()
+              vim.lsp.buf.code_action {
+                context = { only = { 'source.fixAll.eslint' } },
+                apply = true,
+              }
+            end, 'ESLint Fix All')
           end
 
           -- Jump to the definition of the word under your cursor.
@@ -137,8 +145,7 @@ return {
           --    See `:help CursorHold` for information about when this is executed
           --
           -- When you move your cursor, the highlights will be cleared (the second autocommand).
-          local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
+          if client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
             local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
               buffer = event.buf,
@@ -165,29 +172,19 @@ return {
           -- code, if the language server you are using supports them
           --
           -- This may be unwanted, since they displace some of your code
-          if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf) then
+          if client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf) then
             map('<leader>th', function()
               vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
             end, '[T]oggle Inlay [H]ints')
           end
-          -- Add your ESLint auto-fix on save only if this client is ESLint.
+
+          -- ESLint fix-all on save. The buffer-local augroup is cleared on every
+          -- attach, so LspRestart doesn't stack duplicate autocmds.
           if client.name == 'eslint' then
             vim.api.nvim_create_autocmd('BufWritePre', {
+              group = vim.api.nvim_create_augroup('eslint-fix-on-save-' .. event.buf, { clear = true }),
               buffer = event.buf,
-              callback = function()
-                local params = vim.lsp.util.make_range_params()
-                params.context = { only = { 'source.fixAll.eslint' } }
-                local result = vim.lsp.buf_request_sync(0, 'textDocument/codeAction', params, 1000)
-                for _, res in pairs(result or {}) do
-                  for _, r in pairs(res.result or {}) do
-                    if r.edit then
-                      vim.lsp.util.apply_workspace_edit(r.edit, vim.lsp.util._get_offset_encoding())
-                    else
-                      vim.lsp.buf.execute_command(r.command)
-                    end
-                  end
-                end
-              end,
+              command = 'LspEslintFixAll',
             })
           end
         end,
@@ -210,106 +207,91 @@ return {
         virtual_text = {
           source = 'if_many',
           spacing = 2,
-          format = function(diagnostic)
-            local diagnostic_message = {
-              [vim.diagnostic.severity.ERROR] = diagnostic.message,
-              [vim.diagnostic.severity.WARN] = diagnostic.message,
-              [vim.diagnostic.severity.INFO] = diagnostic.message,
-              [vim.diagnostic.severity.HINT] = diagnostic.message,
-            }
-            return diagnostic_message[diagnostic.severity]
-          end,
         },
       }
 
-      -- LSP servers and clients are able to communicate to each other what features they support.
-      --  By default, Neovim doesn't support everything that is in the LSP specification.
-      --  When you add nvim-cmp, luasnip, etc. Neovim now has *more* capabilities.
-      --  So, we create new capabilities with nvim cmp, and then broadcast that to the servers.
-      local capabilities = vim.lsp.protocol.make_client_capabilities()
-      capabilities = vim.tbl_deep_extend('force', capabilities, require('cmp_nvim_lsp').default_capabilities())
+      -- Applies to every server (Neovim 0.11+ merges '*' into each config).
+      vim.lsp.config('*', { capabilities = require('cmp_nvim_lsp').default_capabilities() })
 
-      -- Enable the following language servers
-      --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
-      --
-      --  Add any additional override configuration in the following tables. Available keys are:
-      --  - cmd (table): Override the default command used to start the server
-      --  - filetypes (table): Override the default list of associated filetypes for the server
-      --  - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
-      --  - settings (table): Override the default settings passed when initializing the server.
-      --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
       local servers = {
-        -- clangd = {},
-        -- gopls = {},
-        -- pyright = {},
-        -- rust_analyzer = {},
-        -- ... etc. See `:help lspconfig-all` for a list of all the pre-configured LSPs
-        --
-        -- Some languages (like typescript) have entire language plugins that can be useful:
-        --    https://github.com/pmizio/typescript-tools.nvim
-        --
-        -- But for many setups, the LSP (`ts_ls`) will work just fine
-        -- ts_ls = {},
-        --
 
         lua_ls = {
-          -- cmd = { ... },
-          -- filetypes = { ... },
-          -- capabilities = {},
           settings = {
             Lua = {
               completion = {
                 callSnippet = 'Replace',
               },
-              -- You can toggle below to ignore Lua_LS's noisy `missing-fields` warnings
               -- diagnostics = { disable = { 'missing-fields' } },
             },
           },
         },
       }
-
-      -- Ensure the servers and tools above are installed
-      --
-      -- To check the current status of installed tools and/or manually install
-      -- other tools, you can run
-      --    :Mason
-      --
-      -- You can press `g?` for help in this menu.
-      --
-      -- `mason` had to be setup earlier: to configure its options see the
-      -- `dependencies` table for `nvim-lspconfig` above.
-      --
-      -- You can add other tools here that you want Mason to install
-      -- for you, so that they are available from within Neovim.
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         'stylua', -- Used to format Lua code
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
+      for name, config in pairs(servers) do
+        vim.lsp.config(name, config)
+      end
+
+      -- mason-lspconfig v2 just calls vim.lsp.enable() for installed servers.
       require('mason-lspconfig').setup {
         ensure_installed = {},
-        automatic_installation = false,
-        handlers = {
-          function(server_name)
-            local server = servers[server_name] or {}
-
-            -- Check if it's tsserver, then modify its settings
-            if server_name == 'tsserver' then
-              server.settings = {
-                completions = {
-                  completeFunctionCalls = false, -- Prevents overloading completion with function calls
-                },
-              }
-            end
-
-            -- This ensures capabilities are merged properly
-            server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-
-            require('lspconfig')[server_name].setup(server)
-          end,
-        },
+        automatic_enable = { exclude = { 'ts_ls' } },
       }
+
+      vim.lsp.config('eslint', {
+        settings = { workingDirectories = { mode = 'auto' } },
+      })
+
+      vim.lsp.config('rust_analyzer', {
+        settings = {
+          ['rust-analyzer'] = {
+            check = { command = 'clippy' },
+          },
+        },
+      })
+      vim.lsp.enable 'rust_analyzer'
+
+      vim.lsp.enable 'oxlint'
+
+      -- TypeScript 7 (native Go port) language server.
+      -- Stable TS7 ships the server as `tsc --lsp`; the 7.0 previews called the binary `tsgo`.
+      -- Prefer the project's own binary so the server matches the project's TypeScript.
+      local function ts7_cmd(root_dir)
+        local bin = root_dir and vim.fs.joinpath(root_dir, 'node_modules/.bin') or nil
+        if bin and vim.fn.executable(bin .. '/tsgo') == 1 then
+          return bin .. '/tsgo'
+        end
+        if bin and vim.fn.executable(bin .. '/tsc') == 1 then
+          local version = vim.trim(vim.fn.system { bin .. '/tsc', '-v' })
+          if version:match '^Version (%d+)' and tonumber(version:match '^Version (%d+)') >= 7 then
+            return bin .. '/tsc'
+          end
+        end
+        if vim.fn.executable 'tsgo' == 1 then
+          return 'tsgo'
+        end
+        return nil
+      end
+
+      vim.lsp.config('tsgo', {
+        cmd = function(dispatchers, config)
+          local cmd = ts7_cmd((config or {}).root_dir)
+          if not cmd then
+            vim.notify('tsgo: no TypeScript 7 found (project node_modules or global tsgo)', vim.log.levels.WARN)
+            cmd = 'tsgo'
+          end
+          return vim.lsp.rpc.start({ cmd, '--lsp', '--stdio' }, dispatchers)
+        end,
+        settings = {
+          typescript = { preferences = { importModuleSpecifier = 'non-relative' } },
+          javascript = { preferences = { importModuleSpecifier = 'non-relative' } },
+        },
+      })
+      vim.lsp.enable 'tsgo'
     end,
   },
 }

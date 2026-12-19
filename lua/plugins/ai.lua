@@ -21,15 +21,8 @@ return {
         '<leader>as',
         '<cmd>ClaudeCodeTreeAdd<cr>',
         desc = 'Add file',
-        ft = { 'NvimTree', 'neo-tree' },
+        ft = { 'oil' },
       },
     },
-  },
-
-  { -- Fancy Autocomplete
-    'supermaven-inc/supermaven-nvim',
-    config = function()
-      require('supermaven-nvim').setup {}
-    end,
   },
 }

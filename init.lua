@@ -11,7 +11,6 @@ vim.filetype.add {
     ['WORKSPACE'] = 'starlark',
     ['WORKSPACE.bazel'] = 'starlark',
     ['MODULE.bazel'] = 'starlark',
-    ['*.bzl'] = 'starlark',
   },
   extension = {
     bzl = 'starlark',

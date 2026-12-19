@@ -25,12 +25,11 @@ return {
         'styled',
         'json',
         'starlark',
+        'rust',
+        'toml',
       },
       -- Autoinstall languages that are not installed
       auto_install = true,
-      injections = {
-        enable = true, -- Ensure injections are enabled
-      },
       highlight = {
         enable = true,
         -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
@@ -46,9 +45,5 @@ return {
     --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
     --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
     --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
-  },
-  {
-    'nvim-treesitter/playground',
-    cmd = 'TSHighlightCapturesUnderCursor',
   },
 }
